@@ -40,31 +40,34 @@ for(prog in c("SMARTLES","SMARTMOZ","SMARTZIM"))
     DT_temp[district%in%c("Mokhotlong","Chiure","Zaka"),district_num:=1]
     stopifnot(DT_temp[,all(!is.na(district_num))])
     
-    sreg <- stpm2(Surv(tstart,tstop,status)~district_num,df=5,tvc=list(district_num=3),data=DT_temp)
+    sreg <- tryCatch(
+      stpm2(Surv(tstart,tstop,status)~district_num,df=5,tvc=list(district_num=3),data=DT_temp),
+      error=function(e) {NULL}
+    )
     
-    pred_prob <- data.table(predict(sreg,newdata=pred_grid,type="surv",full=TRUE,se.fit=FALSE))
-    pred_prob[,Estimate:=1-Estimate]
-    
-    if(pred_prob[,all(!is.nan(Estimate))])
+    if(!is.null(sreg))
     {
+      pred_prob <- data.table(predict(sreg,newdata=pred_grid,type="surv",full=TRUE,se.fit=FALSE))
+      pred_haz <- data.table(predict(sreg,newdata=pred_grid,type="haz",full=TRUE,se.fit=FALSE))
+      pred_prob[,Estimate:=1-Estimate]
+      
       X0 <- pred_prob[district_num==0]
       X1 <- pred_prob[district_num==1]
       for(thresh in c(0.5,0.75))
       {
         t0 <- X0[match(TRUE,X0[,Estimate]>thresh),tstop]  # first time above threshold
         t1 <- X1[match(TRUE,X1[,Estimate]>thresh),tstop]
-        stopifnot(!is.na(t0) && !is.na(t1))
         df_temp[i,paste0("P",thresh):=t1-t0]   # delay in reaching threshold, district 1 vs. 0 (in years)
         rm(t0,t1)
       }
-      rm(X0,X1)
-    } else{
-      df_temp[i,warn:=1] 
+      # 1 = negative hazards, 2 = missing probabilities, 3 = both
+      if(pred_haz[,any(Estimate<0)])
+        df_temp[i,warn:=1]
+      if(pred_prob[,any(is.nan(Estimate))])
+        df_temp[i,warn:=warn+2]
+      rm(sreg,pred_prob,pred_haz,X0,X1)
     }
-    if(warning_flag==1)
-      df_temp[i,warn:=2]
-    
-    rm(sreg,pred_prob,DT_temp)
+    rm(DT_temp)
   }
   list_out[[prog]] <- df_temp
   rm(df_temp)

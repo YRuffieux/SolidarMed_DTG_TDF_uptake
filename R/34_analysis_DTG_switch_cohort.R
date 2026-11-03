@@ -3,6 +3,7 @@
 library(data.table)
 library(rstpm2)
 library(tictoc)
+library(fastDummies)
 
 tic()
 
@@ -73,27 +74,41 @@ rm(pred_grid,pred_list)
 ########### absolute cumulative probabilities by sex within districts
 
 pred_list <- list()
-pred_grid <- expand.grid(tstop=fup_grid,sex_num=c(0,1))
+pred_grid <- data.table(expand.grid(tstop=fup_grid,sex_age_num_2=c(0,1),sex_age_num_3=c(0,1)))
+pred_grid <- pred_grid[sex_age_num_2==0 | sex_age_num_3==0]
+
+# changing age/sex variable to dummy format for stpm
+DT <- dummy_cols(DT,select_columns="sex_age_cat",remove_first_dummy=TRUE)
+setnames(DT,c("sex_age_cat_Female [16,45)","sex_age_cat_Female [45,Inf)"),
+         c("sex_age_num_2","sex_age_num_3"))
 
 DT[,sex_num:=as.numeric(sex)-1]
 
 for(dis in DT[,levels(district)])
 {
-  sreg <- stpm2(Surv(tstart,tstop,status)~sex_num,df=5,tvc=list(sex_num=3),data=DT[district==dis])
+  sreg <- stpm2(Surv(tstart,tstop,status)~sex_age_num_2 + sex_age_num_3,df=5,
+                tvc=list(sex_age_num_2=3,sex_age_num_3=3),
+                data=DT[district==dis])
   
   # predicted survival probabilities (cumulative probabilties with type="fail" leads to problems)
   pred_prob <- data.table(predict(sreg,newdata=pred_grid,type="surv",full=TRUE,se.fit=TRUE))
   pred_prob[Estimate==1 & is.nan(lower) & is.nan(upper),`:=`(lower=1,upper=1)]
   stopifnot(pred_prob[,all(!is.nan(lower) & !is.nan(upper))])
   
+  # back to factor variable
+  pred_prob[,sex_age_cat:="Male"]
+  pred_prob[sex_age_num_2==1,sex_age_cat:="Female [16,45)"]
+  pred_prob[sex_age_num_3==1,sex_age_cat:="Female [45,Inf)"]
+  pred_prob[,sex_age_cat:=factor(sex_age_cat,levels=c("Male","Female [16,45)","Female [45,Inf)"))]
+  
   # switching to cumulative probability of DTG uptake
-  pred_prob <- pred_prob[,.(tstop,sex=factor(sex_num,labels=c("Male","Female")),Estimate=1-Estimate,lower=1-upper,upper=1-lower)]
+  pred_prob <- pred_prob[,.(tstop,sex_age_cat,Estimate=1-Estimate,lower=1-upper,upper=1-lower)]
   
   pred_list[[dis]] <- pred_prob
   rm(sreg,pred_prob)
 }
 
-save(pred_list,file=file.path(filepath_out,"DTG_cumulprobs_switch_cohort_by_sex_within_districts.RData"))
+save(pred_list,file=file.path(filepath_out,"DTG_cumulprobs_switch_cohort_by_sex_age_within_districts.RData"))
 rm(pred_list)
 
 toc()

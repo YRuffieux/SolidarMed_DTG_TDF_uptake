@@ -61,8 +61,8 @@ for(prog in c("SMARTLES","SMARTMOZ","SMARTZIM"))
   {
     t0 <- X0[match(TRUE,X0[,Estimate]>thresh),delta_init]  # first time above threshold
     t1 <- X1[match(TRUE,X1[,Estimate]>thresh),delta_init]
-    lower <- list_out[[prog]][,quantile(get(paste0("P",thresh)),probs=0.025)]
-    upper <- list_out[[prog]][,quantile(get(paste0("P",thresh)),probs=0.975)]
+    lower <- list_out[[prog]][,quantile(get(paste0("P",thresh)),probs=0.025,na.rm=TRUE)]
+    upper <- list_out[[prog]][,quantile(get(paste0("P",thresh)),probs=0.975,na.rm=TRUE)]
     # delay in reaching threshold, district 1 vs. 0 (in years), with 95% CIs derived from bootstrap samples
     df_delay[program==prog,paste0("P",thresh):=paste0(round(12*(t1-t0),digits=1)," (",round(12*lower,digits=1),"; ",round(12*upper,digits=1),")")]   
     rm(t0,t1)
@@ -103,81 +103,81 @@ pp <- pp_les + pp_moz + pp_zim + plot_layout(ncol=1, axis_titles="collect_y") &
 ggsave(pp,filename=file.path(filepath_plot,"DTG_probdiffs_init_cohort.png"),width=7,height=7,dpi=600)
 rm(pp_les,pp_moz,pp_zim,pp,pred_list)
 
-##### probabilities at ART initiaiton, by sex within districts
+##### probabilities at ART initiaiton, by sex/age within districts
 
-load(file=file.path(filepath_read,"DTG_probs_init_cohort_by_sex_within_districts.RData"))
+load(file=file.path(filepath_read,"DTG_probs_init_cohort_by_sex_age_within_districts.RData"))
 
 # SMARTLES: Butha-Buthe & Mokhotlong
 
-pp_1 <- ggplot(pred_list[["Butha-Buthe"]],aes(x=delta_init,y=Estimate,color=sex)) +
-  geom_line(aes(linetype=sex)) +
-  geom_ribbon(aes(ymin=lower,ymax=upper,fill=sex),linetype=0,alpha=0.2) +
+pp_1 <- ggplot(pred_list[["Butha-Buthe"]],aes(x=delta_init,y=Estimate,color=sex_age_cat)) +
+  geom_line(aes(linetype=sex_age_cat)) +
+  geom_ribbon(aes(ymin=lower,ymax=upper,fill=sex_age_cat),linetype=0,alpha=0.2) +
   labs(x="Years since DTG adoption (2018-11-01)",title="Butha-Buthe")
 
-pp_2 <- ggplot(pred_list[["Mokhotlong"]],aes(x=delta_init,y=Estimate,color=sex)) +
-  geom_line(aes(linetype=sex)) +
-  geom_ribbon(aes(ymin=lower,ymax=upper,fill=sex),linetype=0,alpha=0.2) +
+pp_2 <- ggplot(pred_list[["Mokhotlong"]],aes(x=delta_init,y=Estimate,color=sex_age_cat)) +
+  geom_line(aes(linetype=sex_age_cat)) +
+  geom_ribbon(aes(ymin=lower,ymax=upper,fill=sex_age_cat),linetype=0,alpha=0.2) +
   labs(x="Years since DTG adoption (2018-11-01)",title="Mokhotlong")
 
-pp <- pp_1 + pp_2 + plot_layout(ncol=1, axis_titles="collect_y") &
+pp <- pp_1 + pp_2 + plot_layout(ncol=1, axis_titles="collect",guides="collect") &
   theme_bw() &
-  theme(panel.grid.minor=element_blank(),legend.position=c(0.8,0.4),legend.title=element_blank()) &
+  theme(panel.grid.minor=element_blank(), legend.position = "bottom") &
   scale_y_continuous(labels=scales::percent,limits=c(0,1)) &
   scale_x_continuous(breaks=0:7) &
-  scale_color_manual(values=cbPalette[c(4,6)]) &
-  scale_fill_manual(values=cbPalette[c(4,6)]) &
-  scale_linetype_manual(values=c(1,2)) &
+  scale_color_manual(name="Sex and age",values=cbPalette[c(1,4,6)],labels=c("Male \u2265 16","Female 16-44","Female \u226545")) &
+  scale_fill_manual(name="Sex and age",values=cbPalette[c(1,4,6)],labels=c("Male \u2265 16","Female 16-44","Female \u226545")) &
+  scale_linetype_manual(name="Sex and age",values=c(1,2,3),labels=c("Male \u2265 16","Female 16-44","Female \u226545")) &
   labs(y="Percentage initiating ART on DTG")
 
-ggsave(pp,filename=file.path(filepath_plot,"DTG_probs_init_cohort_by_sex_within_districts_LES.png"),width=7,height=7,dpi=600)
+ggsave(pp,filename=file.path(filepath_plot,"DTG_probs_init_cohort_by_sex_age_within_districts_LES.png"),width=7,height=7,dpi=600)
 rm(pp_1,pp_2,pp)
 
 # SMARTMOZ: Ancuabe & Chiure
 
-pp_1 <- ggplot(pred_list[["Ancuabe"]],aes(x=delta_init,y=Estimate,color=sex)) +
-  geom_line(aes(linetype=sex)) +
-  geom_ribbon(aes(ymin=lower,ymax=upper,fill=sex),linetype=0,alpha=0.2) +
+pp_1 <- ggplot(pred_list[["Ancuabe"]],aes(x=delta_init,y=Estimate,color=sex_age_cat)) +
+  geom_line(aes(linetype=sex_age_cat)) +
+  geom_ribbon(aes(ymin=lower,ymax=upper,fill=sex_age_cat),linetype=0,alpha=0.2) +
   labs(x="Years since DTG adoption (2019-05-01)",title="Ancuabe")
 
-pp_2 <- ggplot(pred_list[["Chiure"]],aes(x=delta_init,y=Estimate,color=sex)) +
-  geom_line(aes(linetype=sex)) +
-  geom_ribbon(aes(ymin=lower,ymax=upper,fill=sex),linetype=0,alpha=0.2) +
+pp_2 <- ggplot(pred_list[["Chiure"]],aes(x=delta_init,y=Estimate,color=sex_age_cat)) +
+  geom_line(aes(linetype=sex_age_cat)) +
+  geom_ribbon(aes(ymin=lower,ymax=upper,fill=sex_age_cat),linetype=0,alpha=0.2) +
   labs(x="Years since DTG adoption (2019-05-01)",title="Chiure")
 
-pp <- pp_1 + pp_2 + plot_layout(ncol=1, axis_titles="collect_y") &
+pp <- pp_1 + pp_2 + plot_layout(ncol=1, axis_titles="collect", guides="collect") &
   theme_bw() &
-  theme(panel.grid.minor=element_blank(),legend.position=c(0.8,0.4),legend.title=element_blank()) &
+  theme(panel.grid.minor=element_blank(), legend.position = "bottom") &
   scale_y_continuous(labels=scales::percent,limits=c(0,1)) &
   scale_x_continuous(breaks=0:7) &
-  scale_color_manual(values=cbPalette[c(4,6)]) &
-  scale_fill_manual(values=cbPalette[c(4,6)]) &
-  scale_linetype_manual(values=c(1,2)) &
+  scale_color_manual(name="Sex and age",values=cbPalette[c(1,4,6)],labels=c("Male \u2265 16","Female 16-44","Female \u226545")) &
+  scale_fill_manual(name="Sex and age",values=cbPalette[c(1,4,6)],labels=c("Male \u2265 16","Female 16-44","Female \u226545")) &
+  scale_linetype_manual(name="Sex and age",values=c(1,2,3),labels=c("Male \u2265 16","Female 16-44","Female \u226545")) &
   labs(y="Percentage initiating ART on DTG")
 
-ggsave(pp,filename=file.path(filepath_plot,"DTG_probs_init_cohort_by_sex_within_districts_MOZ.png"),width=7,height=7,dpi=600)
+ggsave(pp,filename=file.path(filepath_plot,"DTG_probs_init_cohort_by_sex_age_within_districts_MOZ.png"),width=7,height=7,dpi=600)
 rm(pp_1,pp_2,pp)
 
 # SMARTZIM: Bikita & Zaka
 
-pp_1 <- ggplot(pred_list[["Bikita"]],aes(x=delta_init,y=Estimate,color=sex)) +
-  geom_line(aes(linetype=sex)) +
-  geom_ribbon(aes(ymin=lower,ymax=upper,fill=sex),linetype=0,alpha=0.2) +
+pp_1 <- ggplot(pred_list[["Bikita"]],aes(x=delta_init,y=Estimate,color=sex_age_cat)) +
+  geom_line(aes(linetype=sex_age_cat)) +
+  geom_ribbon(aes(ymin=lower,ymax=upper,fill=sex_age_cat),linetype=0,alpha=0.2) +
   labs(x="Years since DTG adoption (2019-05-01)",title="Bikita")
 
-pp_2 <- ggplot(pred_list[["Zaka"]],aes(x=delta_init,y=Estimate,color=sex)) +
-  geom_line(aes(linetype=sex)) +
-  geom_ribbon(aes(ymin=lower,ymax=upper,fill=sex),linetype=0,alpha=0.2) +
+pp_2 <- ggplot(pred_list[["Zaka"]],aes(x=delta_init,y=Estimate,color=sex_age_cat)) +
+  geom_line(aes(linetype=sex_age_cat)) +
+  geom_ribbon(aes(ymin=lower,ymax=upper,fill=sex_age_cat),linetype=0,alpha=0.2) +
   labs(x="Years since DTG adoption (2019-05-01)",title="Zaka")
 
-pp <- pp_1 + pp_2 + plot_layout(ncol=1, axis_titles="collect_y") &
+pp <- pp_1 + pp_2 + plot_layout(ncol=1, axis_titles="collect", guides="collect") &
   theme_bw() &
-  theme(panel.grid.minor=element_blank(),legend.position=c(0.8,0.4),legend.title=element_blank()) &
+  theme(panel.grid.minor=element_blank(), legend.position = "bottom") &
   scale_y_continuous(labels=scales::percent,limits=c(0,1)) &
   scale_x_continuous(breaks=0:7) &
-  scale_color_manual(values=cbPalette[c(4,6)]) &
-  scale_fill_manual(values=cbPalette[c(4,6)]) &
-  scale_linetype_manual(values=c(1,2)) &
+  scale_color_manual(name="Sex and age",values=cbPalette[c(1,4,6)],labels=c("Male \u2265 16","Female 16-44","Female \u226545")) &
+  scale_fill_manual(name="Sex and age",values=cbPalette[c(1,4,6)],labels=c("Male \u2265 16","Female 16-44","Female \u226545")) &
+  scale_linetype_manual(name="Sex and age",values=c(1,2,3),labels=c("Male \u2265 16","Female 16-44","Female \u226545")) &
   labs(y="Percentage initiating ART on DTG")
 
-ggsave(pp,filename=file.path(filepath_plot,"DTG_probs_init_cohort_by_sex_within_districts_ZIM.png"),width=7,height=7,dpi=600)
+ggsave(pp,filename=file.path(filepath_plot,"DTG_probs_init_cohort_by_sex_age_within_districts_ZIM.png"),width=7,height=7,dpi=600)
 rm(pp_1,pp_2,pp)

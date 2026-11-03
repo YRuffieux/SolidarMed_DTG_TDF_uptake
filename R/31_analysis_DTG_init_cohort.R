@@ -80,16 +80,18 @@ rm(pred_list)
 
 toc()
 
-########## absolute probabilities by sex within districts
+########## absolute probabilities by age/sex within districts
 
 pred_list <- list()
 
-pred_grid <- expand.grid(delta_init=fup_grid2,sex=factor(c("Male","Female")))
+pred_grid <- expand.grid(delta_init=fup_grid2,
+                         sex_age_cat=factor(c("Male","Female [16,45)","Female [45,Inf)"),levels=c("Male","Female [16,45)","Female [45,Inf)")))
 
 for(dis in DT[,levels(district)])
 {
   
-  greg <- gam(dtg_ind ~ s(delta_init, by=sex, k=5) + sex, family=binomial(link="logit"), data=DT[district==dis])
+  greg <- gam(dtg_ind ~ s(delta_init, by=sex_age_cat, k=5) + sex_age_cat, 
+              family=binomial(link="logit"), data=DT[district==dis])
   
   pred_prob <- predict(greg,newdata=pred_grid,type="link",se.fit=TRUE)
   pred_prob <- data.table(Estimate=c(pred_prob$fit),SE=c(pred_prob$se.fit))
@@ -102,5 +104,5 @@ for(dis in DT[,levels(district)])
   rm(greg,pred_prob)
 }
 
-save(pred_list,file=file.path(filepath_out,"DTG_probs_init_cohort_by_sex_within_districts.RData"))
+save(pred_list,file=file.path(filepath_out,"DTG_probs_init_cohort_by_sex_age_within_districts.RData"))
 rm(pred_list)

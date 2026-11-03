@@ -69,8 +69,9 @@ for(prog in c("SMARTLES","SMARTMOZ","SMARTZIM"))
         df_temp[i,paste0("P",thresh):=t1-t0]   # delay in reaching threshold, district 1 vs. 0 (in years)
         rm(t0,t1)
       }
-      rm(greg,pred_prob,DT_temp,X0,X1)
+      rm(greg,pred_prob,X0,X1)
     }
+    rm(DT_temp)
   }
   list_out[[prog]] <- df_temp
   rm(df_temp)

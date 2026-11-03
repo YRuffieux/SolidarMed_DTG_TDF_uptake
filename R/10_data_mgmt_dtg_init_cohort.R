@@ -16,6 +16,9 @@ ZIM_DTG_ADOPT_D <- as.Date("2019-05-01")
 
 DT <- tblBAS[,.(patient,program,birth_d,enrol_d,sex,center_enrol,center_last)]
 
+# removing individuals with missing sex
+DT <- DT[sex!=9]
+
 # appending first district
 #   SMARTLES: Butha-Buthe, Mokhotlong
 #   SMARTMOZ: Ancuabe, Chiure
@@ -57,6 +60,11 @@ DT <- DT[delta_init>=0]
 # restricting to individuals aged 16 or above
 DT <- DT[age_base>=16]
 
+# single age-sex variable at ART initiation
+DT[,sex_age_cat:=paste0(sex," ",cut(age_base,c(16,45,Inf),right=FALSE))]
+DT[sex=="Male",sex_age_cat:="Male"]
+DT[,sex_age_cat:=factor(sex_age_cat,levels=c("Male","Female [16,45)","Female [45,Inf)"))]
+
 # saving
-DT <- DT[,.(patient,program,district,sex,age_base,delta_init,dtg_ind)]
+DT <- DT[,.(patient,program,district,sex,age_base,sex_age_cat,delta_init,dtg_ind)]
 save(DT,file=file.path(filepath_processed,"DTG_init_cohort.RData"))

@@ -24,6 +24,9 @@ age_cutoffs <- c(30,40,50,70)
 
 DT <- tblBAS[,.(patient,program,birth_d,enrol_d,sex,center_enrol,center_last)]
 
+# removing individuals with missing sex
+DT <- DT[sex!=9]
+
 # appending first district
 #   SMARTLES: Butha-Buthe, Mokhotlong
 #   SMARTMOZ: Ancuabe, Chiure
@@ -78,6 +81,11 @@ DT[,age_group_current:=factor(age_group_current)]
 # back to desired scale
 DT[,`:=`(tstart=tstart-age_dtg_adopt,tstop=tstop-age_dtg_adopt)]
 
+# single variable for sex + age at DTG adoption
+DT[,sex_age_cat:=paste0(sex," ",cut(age_dtg_adopt,c(16,45,Inf),right=FALSE))]
+DT[sex=="Male",sex_age_cat:="Male"]
+DT[,sex_age_cat:=factor(sex_age_cat,levels=c("Male","Female [16,45)","Female [45,Inf)"))]
+
 # saving
-DT <- DT[,.(patient,program,district,sex,age_group_current,age_dtg_adopt,tstart,tstop,status)]
+DT <- DT[,.(patient,program,district,sex,age_group_current,age_dtg_adopt,sex_age_cat,tstart,tstop,status)]
 save(DT,file=file.path(filepath_processed,"DTG_switch_cohort.RData"))
