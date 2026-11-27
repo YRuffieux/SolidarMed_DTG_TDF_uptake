@@ -11,10 +11,10 @@ filepath_tables <- "C:/ISPM/HomeDir/SolidarMed report/Output/Tables"
 # colorblind-friendly palette
 cbPalette <- c("#999999", "#E69F00", "#56B4E9", "#009E73", "#F0E442", "#0072B2", "#D55E00", "#CC79A7")
 
-##### probabilities at ART initiation
-
 load(file=file.path(filepath_read,"DTG_probs_init_cohort.RData"))
 load(file=file.path(filepath_read,"DTG_bootstrap_init_cohort.RData"))
+
+##### probabilities at ART initiation
 
 pp_les <- ggplot(pred_list[["SMARTLES"]],aes(x=delta_init,y=Estimate,color=district)) +
   geom_line(aes(linetype=district)) +
@@ -70,42 +70,9 @@ for(prog in c("SMARTLES","SMARTMOZ","SMARTZIM"))
   rm(X0,X1)
 }
 
-write_xlsx(df_delay,path=file.path(filepath_tables,"DTG_delay_init_cohort.xlsx"))
-
-rm(pred_list)
-
-##### mean probability differences
-
-load(file=file.path(filepath_read,"DTG_probdiffs_init_cohort.RData"))
-
-pp_les <- ggplot(pred_list[["SMARTLES"]],aes(x=delta_init,y=Estimate)) +
-  geom_line() +
-  geom_ribbon(aes(ymin=lower,ymax=upper),linetype=0,alpha=0.2) +
-  labs(x="Years since DTG adoption (2018-11-01)",title="(A) Lesotho: Mokhotlong vs. Butha-Buthe")
-
-pp_moz <- ggplot(pred_list[["SMARTMOZ"]],aes(x=delta_init,y=Estimate)) +
-  geom_line() +
-  geom_ribbon(aes(ymin=lower,ymax=upper),linetype=0,alpha=0.2) +
-  labs(x="Years since DTG adoption (2019-05-01)",title="(B) Mozambique: Chiure vs. Ancuabe")
-
-pp_zim <- ggplot(pred_list[["SMARTZIM"]],aes(x=delta_init,y=Estimate)) +
-  geom_line() +
-  geom_ribbon(aes(ymin=lower,ymax=upper),linetype=0,alpha=0.2) +
-  labs(x="Years since DTG adoption (2019-05-01)",title="(C) Zimbabwe: Zaka vs. Bikita")
-
-pp <- pp_les + pp_moz + pp_zim + plot_layout(ncol=1, axis_titles="collect_y") &
-  theme_bw() &
-  theme(panel.grid.minor=element_blank(),legend.position=c(0.8,0.4)) &
-  scale_y_continuous(labels=scales::percent,limits=c(-0.3,0.3)) &
-  scale_x_continuous(breaks=0:7) &
-  labs(y="Mean difference in percentage of DTG uptake")
-
-ggsave(pp,filename=file.path(filepath_plot,"DTG_probdiffs_init_cohort.png"),width=7,height=7,dpi=600)
-rm(pp_les,pp_moz,pp_zim,pp,pred_list)
+write_xlsx(df_delay,path=file.path(filepath_tables,"DTG_delay_init_cohort_between_districts.xlsx"))
 
 ##### probabilities at ART initiaiton, by sex/age within districts
-
-load(file=file.path(filepath_read,"DTG_probs_init_cohort_by_sex_age_within_districts.RData"))
 
 # SMARTLES: Butha-Buthe & Mokhotlong
 
@@ -181,3 +148,32 @@ pp <- pp_1 + pp_2 + plot_layout(ncol=1, axis_titles="collect", guides="collect")
 
 ggsave(pp,filename=file.path(filepath_plot,"DTG_probs_init_cohort_by_sex_age_within_districts_ZIM.png"),width=7,height=7,dpi=600)
 rm(pp_1,pp_2,pp)
+
+####### delay (in months) in reaching % uptake thresholds within districts: men any age, women aged >=45 vs. women aged 16-44
+
+all_districts <- c("Butha-Buthe","Mokhotlong","Ancuabe","Chiure","Bikita","Zaka")
+df_delay <- data.table(district=all_districts,P0.5_male=as.character(NA),P0.5_female_geq_45=as.character(NA),P0.75_male=as.character(NA),P0.75_female_geq_45=as.character(NA))
+
+for(dis in all_districts)
+{
+  X0 <- pred_list[[dis]][sex_age_cat=="Female [16,45)"]
+  X1 <- pred_list[[dis]][sex_age_cat=="Male"]
+  X2 <- pred_list[[dis]][sex_age_cat=="Female [45,Inf)"]
+  for(thresh in c(0.5,0.75))
+  {
+    t0 <- X0[match(TRUE,X0[,Estimate]>thresh),delta_init]  # first time above threshold
+    t1 <- X1[match(TRUE,X1[,Estimate]>thresh),delta_init]
+    t2 <- X2[match(TRUE,X2[,Estimate]>thresh),delta_init]
+    lower_male <- list_out[[dis]][warn==0,quantile(get(paste0("P",thresh,"_male")),probs=0.025,na.rm=TRUE)]
+    upper_male <- list_out[[dis]][warn==0,quantile(get(paste0("P",thresh,"_male")),probs=0.975,na.rm=TRUE)]
+    lower_female_geq_45 <- list_out[[dis]][warn==0,quantile(get(paste0("P",thresh,"_female_geq_45")),probs=0.025,na.rm=TRUE)]
+    upper_female_geq_45 <- list_out[[dis]][warn==0,quantile(get(paste0("P",thresh,"_female_geq_45")),probs=0.975,na.rm=TRUE)]
+    # delay in reaching threshold, district 1 vs. 0 (in years), with 95% CIs derived from bootstrap samples
+    df_delay[district==dis,paste0("P",thresh,"_male"):=paste0(round(12*(t0-t1),digits=1)," (",round(12*lower_male,digits=1),"; ",round(12*upper_male,digits=1),")")]
+    df_delay[district==dis,paste0("P",thresh,"_female_geq_45"):=paste0(round(12*(t0-t2),digits=1)," (",round(12*lower_female_geq_45,digits=1),"; ",round(12*upper_female_geq_45,digits=1),")")]   
+    rm(t0,t1,t2)
+  }
+  rm(X0,X1,X2)
+}
+
+write_xlsx(df_delay,path=file.path(filepath_tables,"DTG_delay_init_cohort_between_age_sex_within_districts.xlsx"))
