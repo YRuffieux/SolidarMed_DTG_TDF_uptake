@@ -36,7 +36,7 @@ for(prog in c("SMARTLES","SMARTMOZ","SMARTZIM"))
   DT_temp[,district:=factor(district_num)]
   DT_temp[,district_num:=NULL]
   
-  greg <- gam(dtg_ind ~ s(delta_init, by=district, k=6) + district, family=binomial(link="logit"), data=DT_temp)
+  greg <- gam(dtg_ind ~ s(delta_init, by=district, k=5) + district, family=binomial(link="logit"), data=DT_temp)
   
   pred_prob <- predict(greg,newdata=pred_grid,type="link",se.fit=TRUE)
   pred_prob <- data.table(Estimate=c(pred_prob$fit),SE=c(pred_prob$se.fit))

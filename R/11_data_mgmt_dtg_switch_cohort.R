@@ -1,7 +1,6 @@
 # creating "switching cohort" of people who are on (non-DTG) ART at time of DTG adoption
 # this cohort DOES NOT include invidiuals inititing ART after DTG adoption
-# survival format, time-updated with respect to age
-# t=0 correspond to date of DTG adoption
+# survival format, t=0 correspond to date of DTG adoption
 
 library(data.table)
 library(survival)
@@ -19,9 +18,6 @@ LES_DTG_ADOPT_D <- as.Date("2018-11-01")
 MOZ_DTG_ADOPT_D <- as.Date("2019-05-01")
 ZIM_DTG_ADOPT_D <- as.Date("2019-05-01")
 
-# age cutoffs (time-updating)
-age_cutoffs <- c(30,40,50,70)
-
 DT <- tblBAS[,.(patient,program,birth_d,enrol_d,sex,center_enrol,center_last)]
 
 # removing individuals with missing sex
@@ -38,15 +34,14 @@ DT <- merge(DT,tblCENTER[,.(center_enrol=center,district)],by="center_enrol",all
 DT[,`:=`(district=factor(district,levels=c("Butha-Buthe","Mokhotlong","Ancuabe","Chiure","Bikita","Zaka")),program=factor(program))]
 
 # appending DTG adoption dates, by country
-DT[,dtg_adopt_d:=as.Date(NA)]
-DT[program=="SMARTLES",dtg_adopt_d:=LES_DTG_ADOPT_D]
-DT[program=="SMARTMOZ",dtg_adopt_d:=MOZ_DTG_ADOPT_D]
-DT[program=="SMARTZIM",dtg_adopt_d:=ZIM_DTG_ADOPT_D]
+DT[,dtg_adopt_d:=fcase(program=="SMARTLES",LES_DTG_ADOPT_D,
+                       program=="SMARTMOZ",MOZ_DTG_ADOPT_D,
+                       program=="SMARTZIM",ZIM_DTG_ADOPT_D)]
 
 # sex
 DT[,sex:=factor(sex,levels=c(1,2),labels=c("Male","Female"))]
 
-# age at DTG adoption date
+# age at country's DTG adoption date
 DT[,age_dtg_adopt:=as.numeric(dtg_adopt_d-birth_d)/365.25]
 
 # removing people aged below 16 at DTG adoption date
@@ -67,19 +62,11 @@ DT <- tblART_agg[grepl("DTG",regimen),.(patient,first_dtg_d=start)][DT,on="patie
 # removing individuals who initiaited DTG prior to country-wide DTG adoption
 DT <- DT[is.na(first_dtg_d) | first_dtg_d>=dtg_adopt_d]
 
-# time-to-event format in years (t=0 corresponds to date of DTG adoption)
+# time-to-event format in years (t=0 corresponds to date of country's DTG adoption)
 DT[,`:=`(start_d=dtg_adopt_d,stop_d=pmin(rev_outcome_d,first_dtg_d,na.rm=TRUE))]
 DT[,`:=`(tstart=0,tstop=as.numeric(stop_d-start_d)/365.25)]
 DT[,status:=as.numeric(!is.na(first_dtg_d) & stop_d==first_dtg_d)]
 DT[,`:=`(start_d=NULL,stop_d=NULL)]
-
-# age scale -> time-updating
-DT[,`:=`(tstart=age_dtg_adopt,tstop=tstop+age_dtg_adopt)]
-DT <- data.table(survSplit(Surv(tstart,tstop,status)~.,cut=age_cutoffs,episode="age_group_current",data=DT))
-DT[,age_group_current:=factor(age_group_current)]
-
-# back to desired scale
-DT[,`:=`(tstart=tstart-age_dtg_adopt,tstop=tstop-age_dtg_adopt)]
 
 # single variable for sex + age at DTG adoption
 DT[,sex_age_cat:=paste0(sex," ",cut(age_dtg_adopt,c(16,45,Inf),right=FALSE))]
@@ -87,5 +74,5 @@ DT[sex=="Male",sex_age_cat:="Male"]
 DT[,sex_age_cat:=factor(sex_age_cat,levels=c("Male","Female [16,45)","Female [45,Inf)"))]
 
 # saving
-DT <- DT[,.(patient,program,district,sex,age_group_current,age_dtg_adopt,sex_age_cat,tstart,tstop,status)]
+DT <- DT[,.(patient,program,district,sex,age_dtg_adopt,sex_age_cat,tstart,tstop,status)]
 save(DT,file=file.path(filepath_processed,"DTG_switch_cohort.RData"))

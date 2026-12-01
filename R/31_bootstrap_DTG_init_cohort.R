@@ -47,7 +47,7 @@ for(prog in c("SMARTLES","SMARTMOZ","SMARTZIM"))
     
     greg <- tryCatch(
       withCallingHandlers(
-        gam(dtg_ind ~ s(delta_init, by=district, k=6) + district, family=binomial(link="logit"), data=DT_temp),
+        gam(dtg_ind ~ s(delta_init, by=district, k=5) + district, family=binomial(link="logit"), data=DT_temp),
         warning = function(w) {
           warning_flag <<- 1
         }
@@ -100,7 +100,7 @@ for(dis in DT[,levels(district)])
     
     greg <- tryCatch(
       withCallingHandlers(
-        gam(dtg_ind ~ s(delta_init, by=sex_age_cat, k=6) + sex_age_cat, 
+        gam(dtg_ind ~ s(delta_init, by=sex_age_cat, k=5) + sex_age_cat, 
             family=binomial(link="logit"), data=DT_temp),
         warning = function(w) {
           warning_flag <<- 1

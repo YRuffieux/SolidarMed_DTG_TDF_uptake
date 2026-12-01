@@ -27,7 +27,7 @@ for(prog in c("SMARTLES","SMARTMOZ","SMARTZIM"))
   DT_temp[district%in%c("Mokhotlong","Chiure","Zaka"),district_num:=1]
   stopifnot(DT_temp[,all(!is.na(district_num))])
   
-  sreg <- stpm2(Surv(tstart,tstop,status)~district_num,df=6,tvc=list(district_num=3),data=DT_temp)
+  sreg <- stpm2(Surv(tstart,tstop,status)~district_num,df=5,tvc=list(district_num=3),data=DT_temp)
   
   # predicted survival probabilities (cumulative probabilties with type="fail" leads to problems)
   pred_prob <- data.table(predict(sreg,newdata=pred_grid,type="surv",full=TRUE,se.fit=TRUE))

@@ -9,7 +9,7 @@ load(file=file.path(filepath_source,"tblBAS.RData"))
 load(file=file.path(filepath_source,"tblCENTER.RData"))
 load(file=file.path(filepath_processed,"tblART_agg.RData"))
 
-# country DTG adoption dates
+# country TDF adoption dates
 LES_DTG_ADOPT_D <- as.Date("2018-11-01")
 MOZ_DTG_ADOPT_D <- as.Date("2019-05-01")
 ZIM_DTG_ADOPT_D <- as.Date("2019-05-01")
@@ -26,6 +26,7 @@ DT <- DT[sex!=9]
 DT[is.na(center_enrol),center_enrol:=center_last]
 DT[,center_last:=NULL]
 
+
 DT <- merge(DT,tblCENTER[,.(center_enrol=center,district)],by="center_enrol",all.x=TRUE)
 DT[,`:=`(district=factor(district,levels=c("Butha-Buthe","Mokhotlong","Ancuabe","Chiure","Bikita","Zaka")),program=factor(program))]
 DT[,year_base:=year(enrol_d)]
@@ -33,10 +34,9 @@ DT[,year_base:=year(enrol_d)]
 DT <- DT[!is.na(center_enrol)]   # removing individuals with no declared clinic
 
 # appending DTG adoption dates, by country
-DT[,dtg_adopt_d:=as.Date(NA)]
-DT[program=="SMARTLES",dtg_adopt_d:=LES_DTG_ADOPT_D]
-DT[program=="SMARTMOZ",dtg_adopt_d:=MOZ_DTG_ADOPT_D]
-DT[program=="SMARTZIM",dtg_adopt_d:=ZIM_DTG_ADOPT_D]
+DT[,dtg_adopt_d:=fcase(program=="SMARTLES",LES_DTG_ADOPT_D,
+                       program=="SMARTMOZ",MOZ_DTG_ADOPT_D,
+                       program=="SMARTZIM",ZIM_DTG_ADOPT_D)]
 
 # sex
 DT[,sex:=factor(sex,levels=c(1,2),labels=c("Male","Female"))]
