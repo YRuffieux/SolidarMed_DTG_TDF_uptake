@@ -1,17 +1,15 @@
 # GAM models for DTG uptake at ART initiation, by district, and by sex/age within districts
 # bootstrap sampling, estimating delay in reaching uptake thresholds
 
-
 library(data.table)
 library(tictoc)
 library(mgcv)
-library(emmeans)
-library(readxl)
 
 filepath_load <- "C:/ISPM/Data/SolidarMed/processed"
 filepath_save <- "C:/ISPM/Data/SolidarMed/output"
 
 load(file=file.path(filepath_load,"DTG_init_cohort.RData"))
+stopifnot(dir.exists(filepath_save))
 
 tic()
 

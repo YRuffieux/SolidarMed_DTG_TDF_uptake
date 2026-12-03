@@ -15,20 +15,16 @@ filepath_out <- "C:/ISPM/Data/SolidarMed/output"
 
 load(file=file.path(filepath_load,"DTG_init_cohort.RData"))
 
-fup_grid1 <- seq(0,7,by=1/365.25)
-fup_grid2 <- seq(0,7,by=1/50)
-
-DT[,age_base_cat:=cut(age_base,breaks=c(16,30,40,50,70,Inf),right=FALSE)]
+fup_grid <- seq(0,7,by=1/365.25)
 
 pred_list <- list()
 
 ########## absolute probabilities
 
-pred_grid <- expand.grid(delta_init=fup_grid1,district=factor(c(0,1)))
+pred_grid <- expand.grid(delta_init=fup_grid,district=factor(c(0,1)))
 
 for(prog in c("SMARTLES","SMARTMOZ","SMARTZIM"))
 {
-  
   DT_temp <- DT[program==prog]
   DT_temp[,district_num:=as.numeric(NA)]
   DT_temp[district%in%c("Butha-Buthe","Ancuabe","Bikita"),district_num:=0]
@@ -53,7 +49,7 @@ rm(pred_grid)
 
 ########## absolute probabilities by age/sex within districts
 
-pred_grid <- expand.grid(delta_init=fup_grid2,
+pred_grid <- expand.grid(delta_init=fup_grid,
                          sex_age_cat=factor(c("Male","Female [16,45)","Female [45,Inf)"),levels=c("Male","Female [16,45)","Female [45,Inf)")))
 
 for(dis in DT[,levels(district)])

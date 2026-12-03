@@ -25,8 +25,8 @@ insert_commas <- function(x) # function to add commas for thousands
 DTu <- unique(DT,by="patient")
 DTu[,age_dtg_adopt_cat:=cut(age_dtg_adopt,breaks=c(16,30,40,50,70,Inf),right=FALSE)]
 
-tab <- CreateTableOne(vars=c("sex","age_dtg_adopt_cat","age_dtg_adopt"),strata="district",test=FALSE,addOverall=TRUE,data=DTu)
-tab <- print(tab,nonnormal="age_dtg_adopt",showAllLevels=FALSE,quote=FALSE,printToggle=FALSE,noSpaces=TRUE)
+tab <- CreateTableOne(vars=c("sex","age_dtg_adopt"),strata="district",test=FALSE,addOverall=TRUE,data=DTu)
+tab <- print(tab,nonnormal="age_dtg_adopt",showAllLevels=FALSE,quote=FALSE,printToggle=FALSE,noSpaces=TRUE,contDigits=1)
 tab <- data.table(cbind(row.names(tab),tab))
 cols <- names(tab)[-1]
 tab[,(cols):=lapply(.SD,function(col) vapply(col,insert_commas,character(1))),.SDcols=cols]

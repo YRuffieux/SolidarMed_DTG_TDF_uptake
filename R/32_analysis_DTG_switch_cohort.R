@@ -32,7 +32,6 @@ for(prog in c("SMARTLES","SMARTMOZ","SMARTZIM"))
   # predicted survival probabilities (cumulative probabilties with type="fail" leads to problems)
   pred_prob <- data.table(predict(sreg,newdata=pred_grid,type="surv",full=TRUE,se.fit=TRUE))
   pred_prob[Estimate==1 & is.nan(lower) & is.nan(upper),`:=`(lower=1,upper=1)]
-
   
   # switching to cumulative probability of DTG uptake
   pred_prob <- pred_prob[,.(tstop,district=factor(district_num),Estimate=1-Estimate,lower=1-upper,upper=1-lower)]

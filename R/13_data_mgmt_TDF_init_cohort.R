@@ -54,9 +54,8 @@ DT[,start:=NULL]
 # years between TDF adoption and ART initiation
 DT[,delta_init:=as.numeric(enrol_d-tdf_adopt_d)/365.25]
 
-# restricting to individuals initiating ART within seven years of TDF adoption
-# -> this will remove all individuals from Mokhotlong district
-DT <- DT[delta_init>=0 & delta_init<=7]
+# restricting to individuals initiating ART after country'S TDF adoption date and within 10 years of it
+DT <- DT[delta_init>=0 & delta_init<10]
 
 # restricting to individuals aged 16 or above
 DT <- DT[age_base>=16]

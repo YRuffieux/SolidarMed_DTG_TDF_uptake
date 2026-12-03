@@ -68,8 +68,8 @@ DT[,`:=`(tstart=0,tstop=as.numeric(stop_d-start_d)/365.25)]
 DT[,status:=as.numeric(!is.na(first_tdf_d) & stop_d==first_tdf_d)]
 DT[,`:=`(start_d=NULL,stop_d=NULL)]
 
-# right-censoring seven years after country's TDF adoption date
-DT <- data.table(survSplit(Surv(tstart,tstop,status)~.,cut=7,episode="cens",data=DT))
+# right-censoring ten years after country's TDF adoption date
+DT <- data.table(survSplit(Surv(tstart,tstop,status)~.,cut=10,episode="cens",data=DT))
 DT <- DT[cens==1]
 DT[,cens:=NULL]
 
